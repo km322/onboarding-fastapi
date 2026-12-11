@@ -4,7 +4,7 @@ This section contains instructions for installing all the software required to c
 
 ## Windows users only: WSL (optional)
 
-[Windows Subsystem for Linux](https://learn.microsoft.com/en-us/windows/wsl/install) (WSL) is a way to use Linux applications and tools directly on Windows. We've found that it's not necessary for our use case in TSE, as the Windows versions of our required software usually works well. (The only extra step on Windows is installing make, as described below.) But if you'd like to experiment with WSL, then feel free! If you do, install the software below inside WSL (except VS Code), and run the project's commands from a WSL terminal.
+[Windows Subsystem for Linux](https://learn.microsoft.com/en-us/windows/wsl/install) (WSL) is a way to use Linux applications and tools directly on Windows. We've found that it's not necessary for our use case in TSE, as the Windows versions of our required software usually works well. But if you'd like to experiment with WSL, then feel free! If you do, install the software below inside WSL (except VS Code).
 
 ## VS Code or an alternative
 
@@ -36,12 +36,10 @@ Similarly, install the [ESLint extension](https://marketplace.visualstudio.com/i
 
 ## Ruff and Python extensions
 
-Our backend is written in Python, so we also use [Ruff](https://docs.astral.sh/ruff/), which does the same job for Python code that Prettier and ESLint do for JavaScript/TypeScript code: it formats the code and checks it against a set of rules.
+Our backend is written in Python, so also install these two extensions. They don't require any additional configuration.
 
-1. In the Extensions tab, search for "Ruff" and install the [Ruff extension](https://marketplace.visualstudio.com/items?itemName=charliermarsh.ruff) published by Astral Software.
-2. Search for "Python" and install the [Python extension](https://marketplace.visualstudio.com/items?itemName=ms-python.python) published by Microsoft. It adds Python features like autocomplete, error highlighting, and "Go to Definition."
-
-Neither extension requires any additional configuration for now. (After you run `uv sync` in [Part 0.2](./0-2-Clone.md), you may need to select the Python interpreter in `backend/.venv`; see the hint there.) Prettier stays your default formatter, and our repo's VS Code settings (in `.vscode/settings.json`) tell VS Code to use Ruff instead whenever you save a Python file.
+1. The [Ruff extension](https://marketplace.visualstudio.com/items?itemName=charliermarsh.ruff) published by Astral Software. Ruff does for Python what Prettier and ESLint do for TypeScript.
+2. The [Python extension](https://marketplace.visualstudio.com/items?itemName=ms-python.python) published by Microsoft.
 
 ## Git
 
@@ -49,8 +47,6 @@ Neither extension requires any additional configuration for now. (After you run 
 2. You should have version 2.x (2.30+ recommended). If not, then install the latest version from the [Git downloads page](https://git-scm.com/downloads).
 
 ## Node
-
-Our frontend runs on Node, and so do the Git hooks that check your code before each commit (for both the frontend and the backend), so you need Node even if you only work on the backend.
 
 1. Check your Node version by running `node --version`.
 2. You should have version 18.x or above. If not, then install the latest LTS (long-term support) version from the [Node downloads page](https://nodejs.org/en/download).
@@ -60,27 +56,24 @@ Our frontend runs on Node, and so do the Git hooks that check your code before e
 1. Check your MongoDB version by running `mongod --version`.
 2. You should have version 5.x or above. If not, then install the latest Community Edition version by following the [MongoDB installation guide](https://www.mongodb.com/docs/manual/installation/#mongodb-installation-tutorials) for your operating system. (You can also follow this [alternative MongoDB setup guide](https://www.prisma.io/dataguide/mongodb/setting-up-a-local-mongodb-database) if the official one is confusing.)
 3. Also follow the instructions to start MongoDB on your computer. Run it as a service if possible.
-4. Check that the MongoDB Shell is installed by running `mongosh --version`. If the command isn't found, then install it by following the [MongoDB Shell installation guide](https://www.mongodb.com/docs/mongodb-shell/install/). We use `mongosh` in later parts to look at the data in your database.
+4. Check that the MongoDB Shell is installed by running `mongosh --version`. If not, then install it by following the [MongoDB Shell installation guide](https://www.mongodb.com/docs/mongodb-shell/install/).
 
 ## uv
 
-[uv](https://docs.astral.sh/uv/) is the Python package manager for our backend, like npm is for the frontend. It also installs the right version of Python for us (3.14 for this project), so you don't need to install Python separately.
+[uv](https://docs.astral.sh/uv/) manages our backend's Python packages, like npm does for the frontend. It also installs Python for you.
 
 1. Check your uv version by running `uv --version`.
-2. If the command isn't found, install uv by following the [uv installation guide](https://docs.astral.sh/uv/getting-started/installation/) for your operating system. Then open a new command prompt so it can find the `uv` command. If you already have uv, make sure it's a recent version. (If you installed it with the standalone installer, you can update it by running `uv self update`.)
+2. If the command isn't found, install uv by following the [uv installation guide](https://docs.astral.sh/uv/getting-started/installation/), then open a new command prompt.
 
 ## Make
 
-We use [make](https://www.gnu.org/software/make/) to run the backend's scripts, such as `make start` to start the backend, much like we use `npm run` to run the frontend's scripts.
+We use [make](https://www.gnu.org/software/make/) to run the backend's scripts, such as `make start`.
 
 1. Check whether you have make by running `make --version`.
 2. If the command isn't found, install it:
-   - **macOS:** make comes with the Xcode Command Line Tools. Run `xcode-select --install` and follow the prompts.
-   - **Linux:** make is already installed on most distributions. If not, install it with your package manager (for example, `sudo apt install make` on Ubuntu).
-   - **Windows:** Run the following command, then open a new command prompt. (If you use Chocolatey or Scoop, you can run `choco install make` or `scoop install make` instead.)
-     ```shell
-     winget install ezwinports.make
-     ```
+   - **macOS:** Run `xcode-select --install`.
+   - **Windows:** Run `winget install ezwinports.make`, then open a new command prompt.
+   - **Linux:** Install it with your package manager (for example, `sudo apt install make`).
 
 ## Other software (optional)
 

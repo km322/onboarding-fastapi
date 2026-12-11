@@ -62,7 +62,7 @@ An **environment variable** is a value stored in the shell environment which a p
 <details>
 <summary><strong>ℹ️ Definition: .env file</strong></summary>
 
-_`.env` files are a standard way to provide environment variables to a program. They are usually included in a repo's [`.gitignore` file](/.gitignore) so Git doesn't track it, especially if they contain development secrets. In our backend, the [Pydantic Settings](https://docs.pydantic.dev/latest/concepts/pydantic_settings/#dotenv-env-support) package reads the values in `backend/.env` when the backend starts (see `backend/src/config.py`). If a required value is missing, the backend refuses to start._
+_`.env` files are a standard way to provide environment variables to a program. They are usually included in a repo's [`.gitignore` file](/.gitignore) so Git doesn't track it, especially if they contain development secrets. Our backend reads `backend/.env` in `backend/src/config.py`._
 
 </details>
 
@@ -71,12 +71,12 @@ _`.env` files are a standard way to provide environment variables to a program. 
 Finally, we can run our application! Follow the steps below to run both the frontend and backend. If you'd like to know more about some of the commands, see the next section. If anything fails and you can't figure out why, ping us in the **#onboarding** Slack channel.
 
 1. Make sure MongoDB is running on your computer (see [Part 0.0](./0-0-Install.md)). You can leave it running after you're done working, or stop it and restart it when you come back.
-2. Navigate to the frontend folder and install packages. This also installs our Git hooks, which run the secret scanner and lint checks for both the frontend and the backend whenever you commit. Do this step first, even if you only plan to work on the backend, because the backend's lint commands fail until the Git hooks are installed.
+2. Navigate to the frontend folder and install packages. Do this first, because it also installs the Git hooks that the backend needs.
    ```shell
    cd frontend
    npm install
    ```
-3. Once that's complete (you can ignore any warnings about security vulnerabilities or install scripts), navigate to the backend folder, install packages, and start the backend. `uv sync` downloads Python 3.14 if you don't have it yet and installs the backend's packages into a new `backend/.venv` folder.
+3. Once that's complete (you can ignore any warnings), navigate to the backend folder, install packages, and start the backend.
    ```shell
    cd ../backend
    uv sync
@@ -88,7 +88,7 @@ Finally, we can run our application! Follow the steps below to run both the fron
    npm run dev
    ```
 
-If the backend is running correctly, you should see output like the following in your command prompt (your folder path and process numbers will be different):
+If the backend is running correctly, you should see output like the following in your command prompt:
 
 ```
 uv run fastapi dev src/main.py --port 3001
@@ -110,16 +110,7 @@ uv run fastapi dev src/main.py --port 3001
  ▕  Application startup complete.
 ```
 
-The backend automatically restarts whenever you save a file in the `backend` folder, so you can leave it running while you work. To stop it, press `Ctrl+C`.
-
-<details>
-<summary><strong>❓ Hint: The backend exits with ServerSelectionTimeoutError</strong></summary>
-
-_When the backend starts, it checks that it can connect to MongoDB. If it can't connect within 5 seconds, it prints a long error ending in `pymongo.errors.ServerSelectionTimeoutError: 127.0.0.1:27017: [Errno 61] Connect call failed ...` (the exact message depends on your operating system), followed by `Application startup failed. Exiting.` This means MongoDB isn't running. Start MongoDB (see [Part 0.0](./0-0-Install.md)), then run `make start` again._
-
-_If the error instead ends with `ValidationError: 1 validation error for Config` (or `2 validation errors`), then a setting name such as `MONGODB_URI` or `FRONTEND_ORIGIN`, and then `Field required [type=missing, ...]` on the next line, then the backend couldn't find that value in `backend/.env`. Make sure the file is named exactly `.env`, it's inside the `backend` folder, and it contains both lines from above._
-
-</details>
+If the backend exits with an error instead, see [Backend tips](../Backend-tips.md#common-errors).
 
 And if the frontend is running correctly, you should see output like the following:
 
@@ -131,28 +122,12 @@ And if the frontend is running correctly, you should see output like the followi
   ➜  press h + enter to show help
 ```
 
-In your Internet browser, visit http://localhost:5173 and you should see the Home page of our todo app.
-
-You can also visit http://localhost:3001/docs to see the backend's **interactive API docs,** which FastAPI generates automatically from our code. They list every backend route, and you can click on a route, then "Try it out," to send a request to it right from your browser. This is a great alternative to tools like Postman for testing the backend. ([FastAPI interactive docs](https://fastapi.tiangolo.com/tutorial/first-steps/#interactive-api-docs))
+In your Internet browser, visit http://localhost:5173 and you should see the Home page of our todo app. You can also visit http://localhost:3001/docs to see the backend's **interactive API docs,** where you can try out each backend route.
 
 <details>
 <summary><strong>🤔 For new developers: Running npm install and uv sync</strong></summary>
 
-_You only need to run `npm install` (in the `frontend` folder) and `uv sync` (in the `backend` folder) the first time you set up a project and any time the packages change (for example, when you or someone else on your team adds a new package). After that, you can start the backend with just `make start`._
-
-</details>
-
-<details>
-<summary><strong>❓ Hint: Python setup in VS Code</strong></summary>
-
-_If VS Code underlines every import in the backend code (such as `from fastapi import ...`) as missing, it isn't using the Python that `uv sync` set up. Open the Command Palette (`Cmd+Shift+P` on Mac, `Ctrl+Shift+P` on Windows), run "Python: Select Interpreter," and choose the one in `backend/.venv`._
-
-</details>
-
-<details>
-<summary><strong>❓ Hint: Husky has not installed the required Git hooks</strong></summary>
-
-_If a backend `make` command (such as `make lint-check`) fails with `Husky has not installed the required Git hooks. Run "npm run prepare" and try again.`, run `npm install` in the `frontend` folder, then try again. (`npm run prepare` only works inside the `frontend` folder, and `npm install` runs it for you.)_
+_You only need to run `npm install` and `uv sync` the first time you set up a project and any time the packages change (for example, when you or someone else on your team adds a new package)._
 
 </details>
 
@@ -161,7 +136,7 @@ Lastly, we need to check that the frontend and backend can communicate with each
 1. Make sure your frontend and backend are still running.
 2. In your browser, type some text in the "New task" form's Title and Description fields, then click Save.
 3. Open a new command prompt instance and enter `mongosh`. You should see the MongoDB interactive shell, with a different prompt before your cursor.
-4. Enter `show dbs` to show a list of databases on your local computer. You should see one called `todoList`. (MongoDB only creates a database once something is saved in it, so it won't show up until you've saved your first task.)
+4. Enter `show dbs` to show a list of databases on your local computer. You should see one called `todoList`.
 5. Enter `use todoList` to switch to the `todoList` database. The shell prompt should now look like `todoList>`.
 6. Enter `db.tasks.find()` to find all documents in the `tasks` collection. You should see an object with the title and description that you sent in the form.
 7. Submit the "New task" form a few more times with different inputs (try some things like empty description, empty title, super long description, etc.).
