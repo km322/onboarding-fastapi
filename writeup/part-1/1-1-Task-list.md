@@ -59,6 +59,10 @@ _In a real project, we could use a route like this to search and sort/filter Tas
        return [_to_response(document) async for document in cursor]
    ```
 
+   `get_all` will look up every task in the database and return them as a list.
+   - `cursor = ...` is where your query goes. A **cursor** is what MongoDB gives back when you ask for many documents. Instead of loading them all at once, it hands them over as you loop through it.
+   - The last line loops over the cursor with `async for` and converts each MongoDB document into a `TaskResponse` with `_to_response`, the same helper that `get_by_id` uses. The `[... for ...]` syntax builds a list from the loop, like `.map()` in JavaScript.
+
 2. Replace the `...` with a query that finds every task, sorted by `dateCreated` with the newest first. Use [`find()`](https://pymongo.readthedocs.io/en/stable/api/pymongo/asynchronous/collection.html#pymongo.asynchronous.collection.AsyncCollection.find) and [`sort()`](https://pymongo.readthedocs.io/en/stable/api/pymongo/asynchronous/cursor.html#pymongo.asynchronous.cursor.AsyncCursor.sort). `get_by_id`, just below, has a similar query:
 
    ```python
@@ -97,6 +101,10 @@ _In a real project, we could use a route like this to search and sort/filter Tas
        tasks = ...  # your code here
        return TaskListResponse(tasks=tasks)
    ```
+
+   - `@router.get("/tasks")` is a **decorator**. It tells FastAPI to call this function whenever the backend receives a `GET /api/tasks` request. You never call this function yourself.
+   - `database: Database` asks FastAPI to pass in the MongoDB database, just like in `get_task`.
+   - `-> TaskListResponse` is the return type. FastAPI turns whatever you return into JSON, so the frontend receives `{"tasks": [...]}` with status 200.
 
    Replace the `...` with a call to `get_all` from step 1. `get_task`, just below, calls `get_by_id` the same way:
 

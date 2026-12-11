@@ -88,6 +88,12 @@ _Here we just replace the entire Task object with the provided data, even the `d
        DETAIL = "Task ID in the request body does not match the URL"
    ```
 
+   Both classes build on the shared errors in `src/exceptions.py`: `NotFound` sets the status to 404, and `BadRequest` sets it to 400. `DETAIL` is the message that the frontend receives. When a route function runs `raise TaskIdMismatch()`, FastAPI stops the function right there and responds with a 400 status and this body:
+
+   ```json
+   { "detail": "Task ID in the request body does not match the URL" }
+   ```
+
 2. In `backend/src/task/service.py`, add `TaskUpdate` to the import from `src.task.schemas`. Then add this function below `get_by_id`:
 
    ```python
@@ -100,6 +106,11 @@ _Here we just replace the entire Task object with the provided data, even the `d
        document = ...  # your code here
        return _to_response(document) if document else None
    ```
+
+   `update` will replace a task in the database and return the new version.
+   - The `ObjectId.is_valid` check comes first because MongoDB IDs have a fixed format. Without it, an ID like `abc` would crash with a 500 error instead of a 404.
+   - `document` will hold the updated task from MongoDB, or `None` if no task has that ID.
+   - The last line converts the document into a `TaskResponse`, or returns `None` so that the route can send a 404.
 
 3. Replace the `...` with a call to [`find_one_and_replace()`](https://pymongo.readthedocs.io/en/stable/api/pymongo/asynchronous/collection.html#pymongo.asynchronous.collection.AsyncCollection.find_one_and_replace). It works like `find_one()` in `get_by_id`, with more arguments:
 
@@ -129,11 +140,13 @@ _Here we just replace the entire Task object with the provided data, even the `d
        # your code here
    ```
 
+   - `@router.put("/task/{task_id}")` tells FastAPI to call this function for `PUT /api/task/<some ID>`. The `{task_id}` part of the path becomes the `task_id` parameter.
+   - `data: TaskUpdate` is the JSON request body. FastAPI checks it against the `TaskUpdate` schema before calling your function, and sends a 422 error by itself if a field is missing or has the wrong type. So you don't need to check the body yourself.
+   - `-> TaskResponse` means FastAPI sends the returned task back as JSON with status 200.
+
 5. Fill in `update_task`:
    1. If `data.id` (the `_id` in the request body) isn't equal to `task_id`, `raise TaskIdMismatch()`.
    2. Call `service.update` and return the result. If it returns `None`, `raise TaskNotFound()` instead. `get_task` does the same thing with `service.get_by_id`.
-
-   You don't need to check the request body yourself. FastAPI checks it against `TaskUpdate` and sends a 422 error if it's invalid.
 
 6. Test your implementation. Make sure your backend is running locally, then call the new route through Postman or run the following command with your own values filled in:
 

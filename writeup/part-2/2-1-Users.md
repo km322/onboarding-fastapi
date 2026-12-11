@@ -38,6 +38,13 @@ The `User` schema should have the following fields:
        # your code here: id
    ```
 
+   These three classes describe a User's JSON in different situations:
+   - `UserBase` holds the fields that every User has: `name` and `profilePictureURL`.
+   - `UserCreate` describes the request body for creating a User. It inherits everything from `UserBase` and adds nothing, because the frontend doesn't send an ID.
+   - `UserResponse` describes a User that the API sends back. It adds the `_id` that MongoDB generates.
+
+   FastAPI uses these to check request bodies and build responses, the same way it uses `TaskCreate` and `TaskResponse`.
+
 3. Fill in the fields, using `backend/src/task/schemas.py` as a guide. `name` works like `title` in `TaskBase`, `profilePictureURL` works like `description`, and `id` is the same as in `TaskResponse`.
 4. Create a new file `frontend/src/api/users.ts`.
 5. Use `api/tasks.ts` as a guide to define and export a `User` interface matching the `User` schema. (Remember to include the `_id` field.)
@@ -102,6 +109,12 @@ Creates a new User object in the database with the fields provided in the reques
        # your code here
    ```
 
+   This file holds the database queries for users, like `task/service.py` does for tasks.
+   - `COLLECTION_NAME = "users"` stores users in their own MongoDB collection, separate from tasks.
+   - `_collection` returns that collection, so every query can start with `_collection(database)`.
+   - `_to_response` converts a document from MongoDB into a `UserResponse`. MongoDB stores `_id` as an ObjectId, so it's converted to a string first.
+   - `create` will insert a new User and return it.
+
 2. Fill in `create`. It's the same as `create` in `backend/src/task/service.py`, minus the two lines that set `dateCreated`.
 3. Create `backend/src/user/router.py` with the following code:
 
@@ -121,6 +134,11 @@ Creates a new User object in the database with the fields provided in the reques
        # your code here
    ```
 
+   This file holds the routes for users.
+   - `APIRouter(prefix="/api", ...)` adds `/api` to the start of every path in this file.
+   - `@router.post("/user", status_code=status.HTTP_201_CREATED)` tells FastAPI to call `create_user` for `POST /api/user` and respond with status 201 (Created).
+   - `data: UserCreate` is the request body. FastAPI checks it against `UserCreate` first and sends a 422 error if, for example, `name` is missing.
+
 4. Fill in `create_user`. Use `create_task` in `backend/src/task/router.py` as a guide.
 5. In `backend/src/main.py`, add the following code:
 
@@ -133,6 +151,8 @@ Creates a new User object in the database with the fields provided in the reques
    app.include_router(task_router)
    app.include_router(user_router)  # add this line
    ```
+
+   `main.py` creates the app. `include_router` adds every route in `user/router.py` to it, the same way the task routes are added. Without this, FastAPI doesn't know about your new routes and returns a 404 for `/api/user`.
 
 6. Test your implementation by using Postman, http://localhost:3001/docs, or running the following command a few times with different values:
 
@@ -194,6 +214,11 @@ Returns the User object with the provided ID. If no such User exists in the data
        return _to_response(document) if document else None
    ```
 
+   It looks up a User by ID:
+   - `ObjectId.is_valid` returns `None` early for an ID that isn't in MongoDB's format, like `abc`.
+   - `find_one` returns the matching document, or `None` if no User has that ID.
+   - The last line converts the document into a `UserResponse`, or returns `None` so that the route can send a 404.
+
 2. Create `backend/src/user/exceptions.py` with the following code:
 
    ```python
@@ -204,6 +229,8 @@ Returns the User object with the provided ID. If no such User exists in the data
        DETAIL = "User not found"
    ```
 
+   `UserNotFound` builds on the shared `NotFound` error, which sets the status to 404. Raising `UserNotFound()` in a route stops the function and sends `{"detail": "User not found"}`.
+
 3. In `backend/src/user/router.py`, add `from src.user.exceptions import UserNotFound` to the imports. Then add this route function and fill it in, using `get_task` in `backend/src/task/router.py` as a guide:
 
    ```python
@@ -212,6 +239,8 @@ Returns the User object with the provided ID. If no such User exists in the data
        """Return the user with the ID in the URL, or a 404 error if there is none."""
        # your code here
    ```
+
+   FastAPI calls this function for `GET /api/user/<some ID>` and passes the ID from the URL as `user_id`. Like `get_task`, it should call the service, raise `UserNotFound()` if the result is `None`, and otherwise return the User.
 
 4. Test your implementation by using Postman, http://localhost:3001/docs, or running the following command with some different IDs:
    ```shell
@@ -245,6 +274,10 @@ The `Task` schema should have the following additional fields:
    from src.user.schemas import UserResponse
    ```
 
+   - `ObjectId` lets us check whether a string is a valid MongoDB ID.
+   - `field_validator` lets us add our own check to a field.
+   - `UserResponse` describes the assigned User in task responses.
+
 2. In the same file, add the `assignee` field and its validator to `TaskCreate`. `TaskUpdate` inherits from `TaskCreate`, so it gets them too.
 
    ```python
@@ -263,13 +296,21 @@ The `Task` schema should have the following additional fields:
            return assignee
    ```
 
+   - `assignee: str | None = None` adds an optional field: the User's ID as a string, or nothing.
+   - `@field_validator("assignee")` makes Pydantic run `check_assignee` on that field for every request body.
+   - `if not assignee: return None` turns a missing or empty assignee into `None`. The frontend form sends `""` when the assignee field is blank.
+   - If the ID isn't valid, `raise ValueError(...)` makes FastAPI send a 422 error with that message.
+   - Otherwise, it returns the ID unchanged.
+
 3. In the same file, add this line to the end of `TaskResponse`:
 
    ```python
        assignee: UserResponse | None = None
    ```
 
-4. In `backend/src/task/service.py`, add this function above `_to_response`. It stores the assignee as an ObjectId ([why?](../Backend-tips.md#why-store-assignee-as-an-objectid)).
+   This means responses include the whole assigned User (its `_id`, `name`, and `profilePictureURL`), or `null` if there isn't one.
+
+4. In `backend/src/task/service.py`, add this function above `_to_response`:
 
    ```python
    def _to_document(data: TaskCreate) -> dict[str, Any]:
@@ -279,6 +320,8 @@ The `Task` schema should have the following additional fields:
            document["assignee"] = ObjectId(data.assignee)
        return document
    ```
+
+   It turns the request body into a `dict` for MongoDB. `model_dump()` creates the `dict`, and then the assignee's ID is converted from a string into an ObjectId ([why?](../Backend-tips.md#why-store-assignee-as-an-objectid)). If there's no assignee, it stays `None`.
 
    Then use it in `create` and `update` (leave the `data.model_dump()` inside `_to_document` as is):
 
@@ -303,6 +346,11 @@ The `Task` schema should have the following additional fields:
        # your code here
        return TaskResponse.model_validate(document)
    ```
+
+   `_to_response` runs for every task that the API returns, so it's the one place to swap the assignee's ID for the full User. This is called **populating** the field.
+   - It's now `async` and takes `database`, because looking up the User is a database query.
+   - The first line converts the task's `_id` to a string, as before.
+   - The last line converts the finished document into a `TaskResponse`.
 
 6. Fill in `_to_response`. If the task has an assignee, replace `document["assignee"]` with the User from `user_service.get_by_id`.
    - Read it with `document.get("assignee")`, since older tasks don't have this field.
